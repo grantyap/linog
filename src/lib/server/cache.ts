@@ -48,6 +48,7 @@ async function getClient(): Promise<Client> {
 			// WAL lets reads stay fast while background refreshes write.
 			if (url.startsWith('file:') && url !== 'file::memory:') {
 				await client.execute('PRAGMA journal_mode = WAL');
+				await client.execute('PRAGMA synchronous = NORMAL');
 			}
 			await client.execute('PRAGMA busy_timeout = 5000');
 
