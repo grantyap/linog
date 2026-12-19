@@ -44,6 +44,7 @@ COPY --from=prerelease /usr/src/app/package.json .
 COPY ./certs/phivolcs-dost-gov-ph-chain.pem ./certs/
 
 # run the app
+RUN mkdir -p /usr/src/app/data && chown bun:bun /usr/src/app/data
 USER bun
 
 # initialize env vars for app execution
