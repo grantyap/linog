@@ -1,4 +1,4 @@
-import { fetchEarthquakeFeed } from '$lib/feed';
+import { fetchEarthquakeFeed } from '#lib/feed.ts';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = ({ fetch }) => ({

@@ -1,5 +1,5 @@
-import { fetchPhivolcsEarthquakes } from '$lib/phivolcs/index.server';
-import { toFeedResponse } from '$lib/server/cache';
+import { fetchPhivolcsEarthquakes } from '#lib/phivolcs/index.server.ts';
+import { toFeedResponse } from '#lib/server/cache.ts';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ request }) => {

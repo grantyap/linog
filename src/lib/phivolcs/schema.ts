@@ -1,4 +1,4 @@
-import type { EarthquakeData } from '$lib/usgs/schema';
+import type { EarthquakeData } from '#lib/usgs/schema.ts';
 import * as z from 'zod';
 
 export const phivolcsListItemSchema = z.object({

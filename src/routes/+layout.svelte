@@ -1,9 +1,9 @@
 <script lang="ts">
-	import appleTouchIcon from '$lib/assets/apple-touch-icon.png';
-	import favicon96x96 from '$lib/assets/favicon-96x96.png';
-	import faviconIco from '$lib/assets/favicon.ico';
-	import webManifest from '$lib/assets/site.webmanifest';
-	import { Toaster } from '$lib/components/ui/sonner';
+	import appleTouchIcon from '#lib/assets/apple-touch-icon.png';
+	import favicon96x96 from '#lib/assets/favicon-96x96.png';
+	import faviconIco from '#lib/assets/favicon.ico';
+	import webManifest from '#lib/assets/site.webmanifest';
+	import { Toaster } from '#lib/components/ui/sonner/index.ts';
 	import { ModeWatcher } from 'mode-watcher';
 	import '../app.css';
 

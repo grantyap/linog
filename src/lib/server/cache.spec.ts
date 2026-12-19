@@ -108,7 +108,7 @@ describe('SQLite feed caching', () => {
 			});
 		});
 
-		const usgs1 = await import('$lib/usgs/index.server');
+		const usgs1 = await import('#lib/usgs/index.server.ts');
 		const [r1, r2] = await Promise.all([
 			usgs1.fetchEarthquakes({ fetch: mockFetch }),
 			usgs1.fetchEarthquakes({ fetch: mockFetch })
@@ -133,7 +133,7 @@ describe('SQLite feed caching', () => {
 		const downFetch = vi.fn(async () => {
 			throw new Error('upstream down');
 		});
-		const usgs2 = await import('$lib/usgs/index.server');
+		const usgs2 = await import('#lib/usgs/index.server.ts');
 		const hydrated = await usgs2.fetchEarthquakes({ fetch: downFetch });
 		expect(hydrated.status).toBe(200);
 		expect(hydrated.cacheStatus).toBe('HIT');
@@ -159,7 +159,7 @@ describe('SQLite feed caching', () => {
 			throw new Error('network timeout');
 		});
 
-		const usgs = await import('$lib/usgs/index.server');
+		const usgs = await import('#lib/usgs/index.server.ts');
 		const first = await usgs.fetchEarthquakes({ fetch: mockFetch });
 		expect(first.cacheStatus).toBe('MISS');
 
@@ -239,7 +239,7 @@ describe('SQLite feed caching', () => {
 			});
 		});
 
-		const phivolcs = await import('$lib/phivolcs/index.server');
+		const phivolcs = await import('#lib/phivolcs/index.server.ts');
 		const first = await phivolcs.fetchPhivolcsEarthquakes({ fetch: mockFetch });
 		expect(first.status).toBe(200);
 		expect(first.cacheStatus).toBe('MISS');
@@ -273,7 +273,7 @@ describe('SQLite feed caching', () => {
 		const downFetch = vi.fn(async () => {
 			throw new Error('PHIVOLCS down');
 		});
-		const phivolcs2 = await import('$lib/phivolcs/index.server');
+		const phivolcs2 = await import('#lib/phivolcs/index.server.ts');
 		const hydrated = await phivolcs2.fetchPhivolcsEarthquakes({ fetch: downFetch });
 		expect(hydrated.status).toBe(200);
 		expect(hydrated.cacheStatus).toBe('STALE'); // last month missing triggers background retry, current month served immediately!
@@ -285,7 +285,7 @@ describe('SQLite feed caching', () => {
 		vi.useFakeTimers({ toFake: ['Date'] });
 		vi.setSystemTime(new Date('2026-12-18T12:00:00Z'));
 
-		const usgs = await import('$lib/usgs/index.server');
+		const usgs = await import('#lib/usgs/index.server.ts');
 		let fail = true;
 		let calls = 0;
 		const mockFetch = vi.fn(async () => {
@@ -354,7 +354,7 @@ describe('SQLite feed caching', () => {
 			});
 		});
 
-		const phivolcs = await import('$lib/phivolcs/index.server');
+		const phivolcs = await import('#lib/phivolcs/index.server.ts');
 		const cold = await phivolcs.fetchPhivolcsEarthquakes({ fetch: mockFetch });
 		expect(cold.status).toBe(503);
 		expect(currentCalls).toBe(1);
@@ -384,8 +384,8 @@ describe('SQLite feed caching', () => {
 		vi.useFakeTimers({ toFake: ['Date'] });
 		vi.setSystemTime(new Date('2026-12-18T12:00:00Z'));
 
-		const usgs = await import('$lib/usgs/index.server');
-		const cache = await import('$lib/server/cache');
+		const usgs = await import('#lib/usgs/index.server.ts');
+		const cache = await import('#lib/server/cache.ts');
 		let usgsCalls = 0;
 		const usgsFetch = vi.fn(async () => {
 			usgsCalls++;
@@ -426,7 +426,7 @@ describe('SQLite feed caching', () => {
 				loc: 'Manila'
 			}
 		]);
-		const phivolcs = await import('$lib/phivolcs/index.server');
+		const phivolcs = await import('#lib/phivolcs/index.server.ts');
 		let pCalls = 0;
 		const pFetch = vi.fn(async () => {
 			pCalls++;
@@ -458,7 +458,7 @@ describe('SQLite feed caching', () => {
 		vi.useFakeTimers({ toFake: ['Date'] });
 		vi.setSystemTime(new Date('2026-12-18T12:00:00Z'));
 
-		const usgs = await import('$lib/usgs/index.server');
+		const usgs = await import('#lib/usgs/index.server.ts');
 		let call = 0;
 		const mockFetch = vi.fn(async () => {
 			call++;
@@ -510,7 +510,7 @@ describe('SQLite feed caching', () => {
 			return new Response(makeDetailHtml('II'), { status: 200 });
 		});
 
-		const phivolcs = await import('$lib/phivolcs/index.server');
+		const phivolcs = await import('#lib/phivolcs/index.server.ts');
 		const items = await phivolcs.getPhivolcsItemsFromMonthPage(html, {
 			fetch: mockFetch,
 			concurrency: 3
@@ -544,7 +544,7 @@ describe('SQLite feed caching', () => {
 			});
 		});
 
-		const phivolcs = await import('$lib/phivolcs/index.server');
+		const phivolcs = await import('#lib/phivolcs/index.server.ts');
 		const first = await phivolcs.fetchPhivolcsEarthquakes({ fetch: mockFetch });
 		expect(first.status).toBe(200);
 		expect(requestedUrls).toContain(
@@ -571,7 +571,7 @@ describe('SQLite feed caching', () => {
 	});
 
 	it('chunks SQLite intensity reads across more than 500 URLs', async () => {
-		const cache = await import('$lib/server/cache');
+		const cache = await import('#lib/server/cache.ts');
 		const entries = Array.from({ length: 505 }, (_, i) => ({
 			url: `https://earthquake.phivolcs.dost.gov.ph/item-${i}.html`,
 			intensity: i % 5 === 0 ? null : (i % 10) + 1,
@@ -605,7 +605,7 @@ describe('SQLite feed caching', () => {
 				})
 		);
 
-		const usgs = await import('$lib/usgs/index.server');
+		const usgs = await import('#lib/usgs/index.server.ts');
 		const result = await usgs.fetchEarthquakes({ fetch: mockFetch });
 		expect(result.status).toBe(200);
 		const parsed = JSON.parse(result.body!);
@@ -642,7 +642,7 @@ describe('SQLite feed caching', () => {
 			return new Response(currentHtml, { status: 200 });
 		});
 
-		const phivolcs = await import('$lib/phivolcs/index.server');
+		const phivolcs = await import('#lib/phivolcs/index.server.ts');
 		const result = await phivolcs.fetchPhivolcsEarthquakes({ fetch: mockFetch });
 		expect(result.status).toBe(200);
 		expect(requestedUrls).toContain(
@@ -656,7 +656,7 @@ describe('SQLite feed caching', () => {
 	});
 
 	it('omits empty if-modified-since header and handles 304 and invalid JSON in fetchEarthquakeFeed', async () => {
-		const { fetchEarthquakeFeed } = await import('$lib/feed');
+		const { fetchEarthquakeFeed } = await import('#lib/feed.ts');
 		const seenHeaders: Array<HeadersInit | undefined> = [];
 		const mockFetch = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
 			seenHeaders.push(init?.headers);

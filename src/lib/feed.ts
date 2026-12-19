@@ -1,4 +1,4 @@
-import { earthquakeDataSchema, type EarthquakeData } from '$lib/usgs/schema';
+import { earthquakeDataSchema, type EarthquakeData } from '#lib/usgs/schema.ts';
 
 export interface FeedFetchResult {
 	data: EarthquakeData | null;
