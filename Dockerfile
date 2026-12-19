@@ -1,58 +1,39 @@
 # use the official Bun image
 # see all versions at https://hub.docker.com/r/oven/bun/tags
-FROM oven/bun:latest AS base
+FROM oven/bun:1 AS base
 WORKDIR /usr/src/app
 
-# install dependencies into temp directory
-# this will cache them and speed up future builds
-FROM base AS install
-RUN mkdir -p /temp/dev
-RUN mkdir -p /temp/dev/patches
-COPY ./package.json ./bun.lock /temp/dev/
-COPY ./patches /temp/dev/patches/
-RUN cd /temp/dev && bun install
+# install dev dependencies for building
+FROM base AS install-dev
+COPY package.json bun.lock ./
+RUN --mount=type=cache,id=bun,target=/root/.bun/install/cache,sharing=locked \
+    bun install --frozen-lockfile
 
-# install with --production (exclude devDependencies)
-RUN mkdir -p /temp/prod
-RUN mkdir -p /temp/prod/patches
-COPY ./package.json ./bun.lock /temp/prod/
-COPY ./patches /temp/prod/patches/
-RUN cd /temp/prod && bun install --frozen-lockfile --production
+# install production dependencies only
+FROM base AS install-prod
+COPY package.json bun.lock ./
+RUN --mount=type=cache,id=bun,target=/root/.bun/install/cache,sharing=locked \
+    bun install --frozen-lockfile --production
 
-# copy node_modules from temp directory
-# then copy all (non-ignored) project files into the image
-FROM base AS prerelease
-COPY --from=install /temp/dev/node_modules node_modules
-COPY ./ .
-
-# [optional] tests & build
+# build the app; copy inputs from least to most frequently changed
+FROM base AS build
 ENV NODE_ENV=production
-
-# initialize env vars for testing and building
-# secrets should be mounted here too
-# VOLUME /usr/src/db/
-# ENV DATABASE_URL=/usr/src/db/local.db
-
-RUN bun run prepare
+COPY --from=install-dev /usr/src/app/node_modules node_modules
+COPY package.json tsconfig.json vite.config.ts ./
+COPY static static
+COPY src src
 RUN bun --bun run build
 
-# copy production dependencies and source code into final image
+# copy static layers before build output so code changes only replace build/
 FROM base AS release
-COPY --from=install /temp/prod/node_modules node_modules
-COPY --from=prerelease /usr/src/app/build build
-COPY --from=prerelease /usr/src/app/package.json .
-COPY ./certs/phivolcs-dost-gov-ph-chain.pem ./certs/
-
-# run the app
+ENV NODE_ENV=production \
+    NODE_EXTRA_CA_CERTS=./certs/phivolcs-dost-gov-ph-chain.pem
 RUN mkdir -p /usr/src/app/data && chown bun:bun /usr/src/app/data
+COPY ./certs/phivolcs-dost-gov-ph-chain.pem ./certs/
+COPY --from=install-prod /usr/src/app/node_modules node_modules
+COPY --from=install-prod /usr/src/app/package.json ./
+COPY --from=build /usr/src/app/build build
+
 USER bun
-
-# initialize env vars for app execution
-# secrets should be mounted here too
-# VOLUME /usr/src/db/
-# ENV DATABASE_URL=/usr/src/db/local.db
-
-ENV NODE_EXTRA_CA_CERTS=./certs/phivolcs-dost-gov-ph-chain.pem
-
 EXPOSE 3000/tcp
 CMD [ "bun", "run", "build/index.js" ]

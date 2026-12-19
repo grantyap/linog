@@ -10,3 +10,15 @@ data
 .env
 .env.*
 !.env.example
+*.md
+Dockerfile
+.dockerignore
+.gitignore
+.prettierrc
+.prettierignore
+eslint.config.js
+drizzle.config.ts
+components.json
+vitest-setup-client.ts
+src/**/*.spec.ts
+src/**/*.test.ts
