@@ -1,5 +1,5 @@
-import { toFeedResponse } from '$lib/server/cache';
-import { fetchEarthquakes } from '$lib/usgs/index.server';
+import { toFeedResponse } from '#lib/server/cache.ts';
+import { fetchEarthquakes } from '#lib/usgs/index.server.ts';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ request }) => {

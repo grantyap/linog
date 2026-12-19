@@ -1,15 +1,22 @@
+<script module lang="ts">
+	import * as maplibregl from 'maplibre-gl';
+	import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+
+	maplibregl.setWorkerUrl(maplibreWorkerUrl);
+</script>
+
 <script lang="ts">
-	import linogLogo from '$lib/assets/Linog.ph logo.svg';
-	import * as Accordion from '$lib/components/ui/accordion';
-	import Button from '$lib/components/ui/button/button.svelte';
-	import * as Empty from '$lib/components/ui/empty';
-	import * as Select from '$lib/components/ui/select';
-	import { Skeleton } from '$lib/components/ui/skeleton';
-	import { Spinner } from '$lib/components/ui/spinner';
-	import { formatDateWithTimezone, timeAgo } from '$lib/datetime';
-	import { fetchEarthquakeFeed } from '$lib/feed';
-	import type { EarthquakeData } from '$lib/usgs/schema';
-	import { cn } from '$lib/utils';
+	import linogLogo from '#lib/assets/Linog.ph logo.svg';
+	import * as Accordion from '#lib/components/ui/accordion/index.ts';
+	import Button from '#lib/components/ui/button/button.svelte';
+	import * as Empty from '#lib/components/ui/empty/index.ts';
+	import * as Select from '#lib/components/ui/select/index.ts';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
+	import { Spinner } from '#lib/components/ui/spinner/index.ts';
+	import { formatDateWithTimezone, timeAgo } from '#lib/datetime.ts';
+	import { fetchEarthquakeFeed } from '#lib/feed.ts';
+	import type { EarthquakeData } from '#lib/usgs/schema.ts';
+	import { cn } from '#lib/utils.ts';
 	import { EarthIcon, ExternalLinkIcon, LocateIcon, SearchIcon } from '@lucide/svelte';
 	import { createVirtualizer } from '@tanstack/svelte-virtual';
 	import { formatHex, oklch, parse, type Color, type Oklch } from 'culori';

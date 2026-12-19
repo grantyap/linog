@@ -1,5 +1,5 @@
-import { parsePhivolcsDate } from '$lib/datetime';
-import { phivolcsListToEarthquakeData, type PhivolcsListItem } from '$lib/phivolcs/schema';
+import { parsePhivolcsDate } from '#lib/datetime.ts';
+import { phivolcsListToEarthquakeData, type PhivolcsListItem } from '#lib/phivolcs/schema.ts';
 import {
 	getFeedCache,
 	getPhivolcsIntensities,
@@ -9,8 +9,8 @@ import {
 	touchFeedCache,
 	type CacheStatus,
 	type FeedResult
-} from '$lib/server/cache';
-import type { EarthquakeData } from '$lib/usgs/schema';
+} from '#lib/server/cache.ts';
+import type { EarthquakeData } from '#lib/usgs/schema.ts';
 import * as cheerio from 'cheerio';
 
 const PHIVOLCS_BASE_URL = 'https://earthquake.phivolcs.dost.gov.ph';

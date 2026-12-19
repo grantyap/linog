@@ -5,7 +5,7 @@ import {
 	touchFeedCache,
 	type CacheStatus,
 	type FeedResult
-} from '$lib/server/cache';
+} from '#lib/server/cache.ts';
 import { earthquakeDataSchema } from './schema';
 
 const USGS_URL = 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_month.geojson';
