@@ -7,7 +7,8 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { Spinner } from '$lib/components/ui/spinner';
 	import { formatDateWithTimezone, timeAgo } from '$lib/datetime';
-	import { earthquakeDataSchema, type EarthquakeData } from '$lib/usgs/schema';
+	import { fetchEarthquakeFeed } from '$lib/feed';
+	import type { EarthquakeData } from '$lib/usgs/schema';
 	import { cn } from '$lib/utils';
 	import { EarthIcon, ExternalLinkIcon, LocateIcon, SearchIcon } from '@lucide/svelte';
 	import { createVirtualizer } from '@tanstack/svelte-virtual';
@@ -19,7 +20,6 @@
 
 	const CENTER = [121.774, 12.8797] satisfies [number, number];
 	const REFRESH_INTERVAL_MS = 60 * 1000;
-	const IS_REFRESHING_KEY = '_refreshing';
 
 	const { data }: PageProps = $props();
 	type Feature = EarthquakeData['features'][number];
@@ -27,41 +27,13 @@
 	let now = $state(new Date());
 
 	const timeFilterOptions = [
-		{
-			value: 'pastHour',
-			label: 'Past hour',
-			check: (date: Date) => date.getTime() > now.getTime() - 1000 * 60 * 60
-		},
-		{
-			value: 'past6Hours',
-			label: 'Past 6 hours',
-			check: (date: Date) => date.getTime() > now.getTime() - 1000 * 60 * 60 * 6
-		},
-		{
-			value: 'past24Hours',
-			label: 'Past 24 hours',
-			check: (date: Date) => date.getTime() > now.getTime() - 1000 * 60 * 60 * 24
-		},
-		{
-			value: 'past3Days',
-			label: 'Past 3 days',
-			check: (date: Date) => date.getTime() > now.getTime() - 1000 * 60 * 60 * 24 * 3
-		},
-		{
-			value: 'past7Days',
-			label: 'Past 7 days',
-			check: (date: Date) => date.getTime() > now.getTime() - 1000 * 60 * 60 * 24 * 7
-		},
-		{
-			value: 'past2Weeks',
-			label: 'Past 2 weeks',
-			check: (date: Date) => date.getTime() > now.getTime() - 1000 * 60 * 60 * 24 * 14
-		},
-		{
-			value: 'pastMonth',
-			label: 'Past month',
-			check: (date: Date) => date.getTime() > now.getTime() - 1000 * 60 * 60 * 24 * 30
-		}
+		{ value: 'pastHour', label: 'Past hour', durationMs: 1000 * 60 * 60 },
+		{ value: 'past6Hours', label: 'Past 6 hours', durationMs: 1000 * 60 * 60 * 6 },
+		{ value: 'past24Hours', label: 'Past 24 hours', durationMs: 1000 * 60 * 60 * 24 },
+		{ value: 'past3Days', label: 'Past 3 days', durationMs: 1000 * 60 * 60 * 24 * 3 },
+		{ value: 'past7Days', label: 'Past 7 days', durationMs: 1000 * 60 * 60 * 24 * 7 },
+		{ value: 'past2Weeks', label: 'Past 2 weeks', durationMs: 1000 * 60 * 60 * 24 * 14 },
+		{ value: 'pastMonth', label: 'Past month', durationMs: 1000 * 60 * 60 * 24 * 30 }
 	] as const;
 
 	// TODO: Keep this state in the URL.
@@ -71,26 +43,10 @@
 	);
 
 	const magnitudeFilterOptions = [
-		{
-			value: 'all',
-			label: 'M1.0+',
-			check: (_magnitude: number) => true
-		},
-		{
-			value: 'M2.5+',
-			label: 'M2.5+',
-			check: (magnitude: number) => magnitude >= 2.5
-		},
-		{
-			value: 'M4.5+',
-			label: 'M4.5+',
-			check: (magnitude: number) => magnitude >= 4.5
-		},
-		{
-			value: 'M6.5+',
-			label: 'M6.5+',
-			check: (magnitude: number) => magnitude >= 6.5
-		}
+		{ value: 'all', label: 'M1.0+', minMag: Number.NEGATIVE_INFINITY },
+		{ value: 'M2.5+', label: 'M2.5+', minMag: 2.5 },
+		{ value: 'M4.5+', label: 'M4.5+', minMag: 4.5 },
+		{ value: 'M6.5+', label: 'M6.5+', minMag: 6.5 }
 	] as const;
 
 	let magnitudeFilter = $state<(typeof magnitudeFilterOptions)[number]['value']>('M2.5+');
@@ -121,28 +77,31 @@
 
 	let usgsIsRefreshing = $state(true);
 	let phivolcsIsRefreshing = $state(true);
-	const isRefreshing = $derived(usgsIsRefreshing || phivolcsIsRefreshing || true);
+	const isRefreshing = $derived(usgsIsRefreshing || phivolcsIsRefreshing);
 
 	let usgsEarthquakes = $state<EarthquakeData | null>(null);
 	let usgsLastModified = $state<string | null>(null);
+	let phivolcsEarthquakes = $state<EarthquakeData | null>(null);
+	let phivolcsLastModified = $state<string | null>(null);
+
 	onMount(() => {
 		data.usgsPromise
-			.then(({ data, lastModified }) => {
-				usgsEarthquakes = data;
-				usgsLastModified = lastModified;
+			.then((result) => {
+				if (result.data) {
+					usgsEarthquakes = result.data;
+					usgsLastModified = result.lastModified;
+				}
 			})
 			.finally(() => {
 				usgsIsRefreshing = false;
 			});
-	});
 
-	let phivolcsEarthquakes = $state<EarthquakeData | null>(null);
-	let phivolcsLastModified = $state<string | null>(null);
-	onMount(() => {
 		data.phivolcsPromise
-			.then(({ data, lastModified }) => {
-				phivolcsEarthquakes = data;
-				phivolcsLastModified = lastModified;
+			.then((result) => {
+				if (result.data) {
+					phivolcsEarthquakes = result.data;
+					phivolcsLastModified = result.lastModified;
+				}
 			})
 			.finally(() => {
 				phivolcsIsRefreshing = false;
@@ -151,78 +110,42 @@
 
 	const lastModified = $derived(
 		[usgsLastModified, phivolcsLastModified]
-			.filter((l: string | null): l is string => !!l)
-			.toSorted((a, b) => {
-				if (a < b) {
-					return -1;
-				}
-				if (a > b) {
-					return 1;
-				}
-				return 0;
-			})
-			.at(0)
+			.filter((value): value is string => !!value)
+			.map((value) => ({ value, ms: Date.parse(value) }))
+			.filter((entry) => !Number.isNaN(entry.ms))
+			.toSorted((a, b) => b.ms - a.ms)
+			.at(0)?.value
 	);
 
 	$effect(() => {
 		const controller = new AbortController();
-		const id = setInterval(async () => {
+		const id = setInterval(() => {
 			now = new Date();
 			usgsIsRefreshing = true;
 			phivolcsIsRefreshing = true;
 
-			fetch('/api/earthquakes/usgs', {
-				headers: {
-					'if-modified-since': usgsLastModified ?? ''
-				},
+			fetchEarthquakeFeed(fetch, '/api/earthquakes/usgs', {
+				ifModifiedSince: usgsLastModified,
 				signal: controller.signal
 			})
-				.then((response) => {
-					if (response.status === 304) {
-						return;
-					}
-
-					if (response.ok) {
-						response.json().then((data) => {
-							const newEarthquakes = earthquakeDataSchema.parse(data);
-							usgsLastModified = response.headers.get('last-modified');
-
-							if (newEarthquakes) {
-								usgsEarthquakes = newEarthquakes;
-							}
-						});
-					}
-				})
-				.catch((err) => {
-					if (!(err instanceof Error) && err.name !== 'AbortError') {
-						throw err;
+				.then((result) => {
+					if (result.data) {
+						usgsEarthquakes = result.data;
+						usgsLastModified = result.lastModified;
 					}
 				})
 				.finally(() => {
 					usgsIsRefreshing = false;
 				});
 
-			fetch('/api/earthquakes/phivolcs', {
-				headers: {
-					'if-modified-since': phivolcsLastModified ?? ''
-				},
+			fetchEarthquakeFeed(fetch, '/api/earthquakes/phivolcs', {
+				ifModifiedSince: phivolcsLastModified,
 				signal: controller.signal
 			})
-				.then((response) => {
-					if (response.status === 304) {
-						return;
-					}
-
-					if (response.ok) {
-						phivolcsLastModified = response.headers.get('last-modified');
-						response.json().then((data) => {
-							phivolcsEarthquakes = earthquakeDataSchema.parse(data);
-						});
-					}
-				})
-				.catch((err) => {
-					if (!(err instanceof Error) && err.name !== 'AbortError') {
-						throw err;
+				.then((result) => {
+					if (result.data) {
+						phivolcsEarthquakes = result.data;
+						phivolcsLastModified = result.lastModified;
 					}
 				})
 				.finally(() => {
@@ -236,62 +159,40 @@
 		};
 	});
 
+	const baseEarthquakes = $derived.by(() => {
+		const timeOption = timeFilterOptions.find((o) => o.value === timeFilter);
+		const magOption = magnitudeFilterOptions.find((o) => o.value === magnitudeFilter);
+		const sortOption = sortOptions.find((o) => o.value === sort);
+		if (!timeOption || !magOption) return [];
+
+		const cutoffMs = now.getTime() - timeOption.durationMs;
+		const filtered = [
+			...(usgsEarthquakes?.features ?? []),
+			...(phivolcsEarthquakes?.features ?? [])
+		].filter((f) => f.properties.time > cutoffMs && (f.properties.mag ?? 0) >= magOption.minMag);
+
+		return sortOption ? filtered.toSorted(sortOption.sort) : filtered;
+	});
+
 	const filteredEarthquakes = $derived(
-		[...(usgsEarthquakes?.features ?? []), ...(phivolcsEarthquakes?.features ?? [])]
-			.filter((f) => {
-				const isInPhilippines =
-					f.properties.place.toLowerCase().includes('philippines') ||
-					f.properties.sources?.includes('phivolcs');
-				if (!isInPhilippines) {
-					return false;
-				}
-
-				const timeFilterOption = timeFilterOptions.find((o) => o.value === timeFilter);
-				if (!timeFilterOption) return false;
-				const passesTimeFilter = timeFilterOption.check(new Date(f.properties.time));
-
-				const magnitudeFilterOption = magnitudeFilterOptions.find(
-					(o) => o.value === magnitudeFilter
-				);
-				if (!magnitudeFilterOption) return false;
-				const passesMagnitudeFilter = magnitudeFilterOption.check(f.properties.mag ?? 0);
-
-				return passesTimeFilter && passesMagnitudeFilter;
-			})
-			.toSorted((a, b) => {
-				const option = sortOptions.find((o) => o.value === sort);
-				if (!option) return 0;
-				return option.sort(a, b);
-			})
-			.map((f) => {
-				const selected = selectedFeature === f.properties.url;
-				const normalizedMagnitude = normalizeMagnitude(f.properties.mag ?? 0);
-				return {
-					...f,
-					properties: {
-						...f.properties,
-						selected,
-						normalizedMagnitude,
-						color: calculateColorForFeature(f, selected)
-					},
-					id: f.properties.url // `SvelteVirtualList` needs an `id` field.
-				};
-			})
+		baseEarthquakes.map((f) => {
+			const selected = selectedFeature === f.properties.url;
+			const normalizedMagnitude = normalizeMagnitude(f.properties.mag ?? 0);
+			return {
+				...f,
+				properties: {
+					...f.properties,
+					selected,
+					normalizedMagnitude,
+					color: calculateColorForFeature(f, selected)
+				},
+				id: f.properties.url
+			};
+		})
 	);
 	const filteredFeatureCollection: GeoJSON.FeatureCollection = $derived({
 		type: 'FeatureCollection',
 		features: filteredEarthquakes
-	});
-
-	const earthquakeListItems = $derived.by(() => {
-		if (!isRefreshing) {
-			return filteredEarthquakes;
-		}
-
-		return [
-			...filteredEarthquakes,
-			{ id: IS_REFRESHING_KEY } as (typeof filteredEarthquakes)[number]
-		];
 	});
 
 	function getMagnitudeColor(mag: number) {
@@ -722,7 +623,7 @@
 										<dt>Location</dt>
 										<dd class="tabular-nums">
 											{feature.geometry.coordinates[1].toFixed(3)}&deg;N
-											{feature.geometry.coordinates[0].toFixed(3)}&deg;W
+											{feature.geometry.coordinates[0].toFixed(3)}&deg;E
 										</dd>
 										<dt>Depth</dt>
 										<dd>{feature.geometry.coordinates[2].toFixed(1)} km</dd>
