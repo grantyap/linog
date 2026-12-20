@@ -14,10 +14,9 @@ data
 Dockerfile
 .dockerignore
 .gitignore
-.prettierrc
-.prettierignore
 eslint.config.js
 drizzle.config.ts
+bunfig.toml
 components.json
 vitest-setup-client.ts
 src/**/*.spec.ts
