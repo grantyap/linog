@@ -343,10 +343,6 @@
 	});
 
 	async function scrollToFeature(id: string) {
-		if (!rowVirtualizer) {
-			return;
-		}
-
 		$rowVirtualizer.scrollToIndex(
 			filteredEarthquakes.findIndex((f) => f.properties.url === id),
 			{
