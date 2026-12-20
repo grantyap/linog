@@ -6,7 +6,7 @@
 		variants: {
 			variant: {
 				default: 'bg-transparent',
-				icon: "bg-muted text-foreground flex size-10 shrink-0 items-center justify-center rounded-lg [&_svg:not([class*='size-'])]:size-6"
+				icon: "bg-muted text-foreground flex size-8 shrink-0 items-center justify-center rounded-lg [&_svg:not([class*='size-'])]:size-4"
 			}
 		},
 		defaultVariants: {
@@ -18,18 +18,20 @@
 </script>
 
 <script lang="ts">
-	import { cn } from '#lib/utils.js';
+	import { cn, type WithElementRef } from '#lib/utils.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 
 	let {
+		ref = $bindable(null),
 		class: className,
 		children,
 		variant = 'default',
 		...restProps
-	}: HTMLAttributes<HTMLDivElement> & { variant?: EmptyMediaVariant } = $props();
+	}: WithElementRef<HTMLAttributes<HTMLDivElement>> & { variant?: EmptyMediaVariant } = $props();
 </script>
 
 <div
+	bind:this={ref}
 	data-slot="empty-icon"
 	data-variant={variant}
 	class={cn(emptyMediaVariants({ variant }), className)}

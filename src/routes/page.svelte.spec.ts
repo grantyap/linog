@@ -5,7 +5,16 @@ import Page from './+page.svelte';
 
 describe('/+page.svelte', () => {
 	it('should render h1', async () => {
-		render(Page);
+		const emptyFeed = Promise.resolve({ data: null, lastModified: null });
+		render(Page, {
+			props: {
+				data: {
+					usgsPromise: emptyFeed,
+					phivolcsPromise: emptyFeed
+				},
+				params: {}
+			}
+		});
 
 		const heading = page.getByRole('heading', { level: 1 });
 		await expect.element(heading).toBeInTheDocument();

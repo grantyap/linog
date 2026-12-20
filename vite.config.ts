@@ -24,6 +24,7 @@ export default defineConfig({
 					name: 'client',
 					browser: {
 						enabled: true,
+						headless: true,
 						provider: playwright(),
 						instances: [{ browser: 'chromium' }]
 					},

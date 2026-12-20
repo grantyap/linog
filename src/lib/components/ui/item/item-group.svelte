@@ -1,14 +1,23 @@
 <script lang="ts">
-	import { cn } from '#lib/utils.js';
+	import { cn, type WithElementRef } from '#lib/utils.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 
-	let { class: className, children, ...restProps }: HTMLAttributes<HTMLDivElement> = $props();
+	let {
+		ref = $bindable(null),
+		class: className,
+		children,
+		...restProps
+	}: WithElementRef<HTMLAttributes<HTMLDivElement>> = $props();
 </script>
 
 <div
+	bind:this={ref}
 	role="list"
 	data-slot="item-group"
-	class={cn('group/item-group flex flex-col', className)}
+	class={cn(
+		'group/item-group flex w-full flex-col gap-4 has-data-[size=sm]:gap-2.5 has-data-[size=xs]:gap-2',
+		className
+	)}
 	{...restProps}
 >
 	{@render children?.()}
