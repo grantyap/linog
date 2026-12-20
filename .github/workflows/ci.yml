@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.5'
+      - run: bun install --frozen-lockfile
+      - name: Format check
+        run: bun fmt --check
+      - name: Lint
+        run: bunx eslint .
+      - name: Type check
+        run: bun run check
+      - name: Install Playwright Chromium
+        run: bunx playwright install --with-deps chromium
+      - name: Test
+        run: bun run test
+      - name: Build
+        run: bun run build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          load: true
+          tags: linog:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test image
+        run: |
+          docker run -d --name linog-smoke -p 127.0.0.1:3000:3000 linog:ci
+          trap 'docker rm -f linog-smoke >/dev/null 2>&1 || true' EXIT
+
+          status="starting"
+          for _ in $(seq 1 30); do
+            status=$(docker inspect --format '{{.State.Health.Status}}' linog-smoke)
+            if [ "$status" = "healthy" ]; then
+              break
+            fi
+            if [ "$status" = "unhealthy" ]; then
+              docker logs linog-smoke
+              exit 1
+            fi
+            sleep 2
+          done
+
+          if [ "$status" != "healthy" ]; then
+            echo "Container did not become healthy (last status: $status)"
+            docker logs linog-smoke
+            exit 1
+          fi
+
+          curl -fsS http://127.0.0.1:3000/api/health
+          curl -fsS -o /dev/null http://127.0.0.1:3000/
